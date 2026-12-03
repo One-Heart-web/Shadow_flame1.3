@@ -13,7 +13,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 export async function GET() {
   try {
     const db = getSupabase();
-    const { data, error } = await db.from("participants").select("id,username,created_at").order("created_at", { ascending: true });
+    const { data, error } = await db.from("participants").select("id,username:nickname,created_at").order("created_at", { ascending: true });
     if (error) throw error;
     return NextResponse.json({ participants: data || [], limit: Math.max(1, Number(process.env.MAX_PARTICIPANTS || 100)) });
   } catch (error) {
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     if (countError) throw countError;
     const limit = Math.max(1, Number(process.env.MAX_PARTICIPANTS || 100));
     if ((count || 0) >= limit) return NextResponse.json({ error: "Все места уже заняты" }, { status: 409 });
-    const { error } = await db.from("participants").insert({ username });
+    const { error } = await db.from("participants").insert({ nickname: username });
     if (error?.code === "23505") return NextResponse.json({ error: "Этот ник уже участвует" }, { status: 409 });
     if (error) throw error;
     return NextResponse.json({ message: "Ты успешно добавлен в список участников!" });
