@@ -6,7 +6,7 @@ export async function POST() {
   if (!isAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const db = getSupabase();
-    const { data: participants, error } = await db.from("participants").select("id,username");
+    const { data: participants, error } = await db.from("participants").select("id,username:nickname");
     if (error) throw error;
     if (!participants?.length) return NextResponse.json({ error: "Нет участников" }, { status: 400 });
     const winner = participants[randomInt(0, participants.length)];
