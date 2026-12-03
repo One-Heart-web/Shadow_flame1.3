@@ -28,9 +28,8 @@ export function validToken(token?: string) {
   return value.startsWith("admin:") && Number.isFinite(expiry) && expiry > Date.now();
 }
 
-export async function isAdmin() {
-  const jar = cookies();
-  return validToken(jar.get(COOKIE)?.value);
+export function isAdmin() {
+  return validToken(cookies().get(COOKIE)?.value);
 }
 
 export const sessionCookieName = COOKIE;
