@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const username = typeof body.username === "string" ? body.username.trim() : "";
-    if (!/^[\p{L}\p{N}_-]{2,24}$/u.test(username)) return NextResponse.json({ error: "Ник: 2–24 символа, буквы, цифры, _ или -" }, { status: 400 });
+    if (!/^[A-Za-z0-9\u0400-\u04FF\u0500-\u052F_-]{2,24}$/.test(username)) return NextResponse.json({ error: "Ник: 2–24 символа, буквы, цифры, _ или -" }, { status: 400 });
     const db = getSupabase();
     const { count, error: countError } = await db.from("participants").select("*", { count: "exact", head: true });
     if (countError) throw countError;
