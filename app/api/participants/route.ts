@@ -3,6 +3,13 @@ import { getSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
+function getErrorMessage(error: unknown, fallback: string) {
+  if (typeof error === "object" && error !== null && "message" in error) {
+    return String(error.message);
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
 export async function GET() {
   try {
     const db = getSupabase();
@@ -10,7 +17,7 @@ export async function GET() {
     if (error) throw error;
     return NextResponse.json({ participants: data || [], limit: Math.max(1, Number(process.env.MAX_PARTICIPANTS || 100)) });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Database error" }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error, "Database error") }, { status: 500 });
   }
 }
 
@@ -29,6 +36,6 @@ export async function POST(req: NextRequest) {
     if (error) throw error;
     return NextResponse.json({ message: "Ты успешно добавлен в список участников!" });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Не удалось зарегистрироваться" }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error, "Не удалось зарегистрироваться") }, { status: 500 });
   }
 }
