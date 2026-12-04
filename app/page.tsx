@@ -10,6 +10,7 @@ export default function Home() {
   const [limit, setLimit] = useState(100);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [backgroundUrl, setBackgroundUrl] = useState("");
 
   async function refresh() {
     const response = await fetch("/api/participants", { cache: "no-store" });
@@ -17,7 +18,12 @@ export default function Home() {
     if (response.ok) { setParticipants(data.participants); setLimit(data.limit); }
   }
 
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    refresh();
+    fetch("/api/background", { cache: "no-store" }).then(r => r.json()).then(d => {
+      if (d.backgroundUrl) setBackgroundUrl(d.backgroundUrl);
+    }).catch(() => {});
+  }, []);
 
   async function join(e: React.FormEvent) {
     e.preventDefault();
@@ -34,7 +40,7 @@ export default function Home() {
     finally { setBusy(false); }
   }
 
-  return <main className="shell">
+  return <main className="shell" style={backgroundUrl ? { backgroundImage: `linear-gradient(rgba(9,9,13,.72), rgba(9,9,13,.88)), url("${backgroundUrl}")`, backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" } : undefined}>
     <header className="top"><a className="brand" href="/">SHADOW <span>FLAME</span></a><a className="adminLink" href="/admin">Администратор ↗</a></header>
     <section className="hero">
       <div className="eyebrow">COMMUNITY GIVEAWAY</div>
