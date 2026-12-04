@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 
 type Participant = { id: string; username: string; created_at: string };
+type RankedWinner = { username: string; wins: number };
 
 export default function Home() {
   const [username, setUsername] = useState("");
   const [participants, setParticipants] = useState<Participant[]>([]);
+  const [ranking, setRanking] = useState<RankedWinner[]>([]);
   const [limit, setLimit] = useState(100);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,11 +20,20 @@ export default function Home() {
     if (response.ok) { setParticipants(data.participants); setLimit(data.limit); }
   }
 
+  async function refreshRanking() {
+    const response = await fetch("/api/ranking", { cache: "no-store" });
+    const data = await response.json();
+    if (response.ok) setRanking(data.ranking || []);
+  }
+
   useEffect(() => {
     refresh();
+    refreshRanking();
     fetch("/api/background", { cache: "no-store" }).then(r => r.json()).then(d => {
       if (d.backgroundUrl) setBackgroundUrl(d.backgroundUrl);
     }).catch(() => {});
+    const timer = setInterval(refreshRanking, 30000);
+    return () => clearInterval(timer);
   }, []);
 
   async function join(e: React.FormEvent) {
@@ -55,6 +66,9 @@ export default function Home() {
     </section>
     <section className="listSection"><div className="sectionHead"><div><div className="eyebrow">THE COMMUNITY</div><h2>УЧАСТНИКИ</h2></div><span className="count">{participants.length} / {limit}</span></div>
       {participants.length ? <div className="participants">{participants.map((p, i) => <div className="participant" key={p.id}><span className="number">{String(i + 1).padStart(2, "0")}</span><span>{p.username}</span><span className="dot"/></div>)}</div> : <div className="empty">Пока нет участников. Стань первым!</div>}
+    </section>
+    <section className="listSection"><div className="sectionHead"><div><div className="eyebrow">HALL OF FAME</div><h2>РЕЙТИНГ ПОБЕДИТЕЛЕЙ</h2></div><span className="count">ТОП {ranking.length}</span></div>
+      {ranking.length ? <div className="rankingList">{ranking.map((winner, i) => <div className="rankingItem" key={winner.username.toLowerCase()}><span className="rankingPlace">{String(i + 1).padStart(2, "0")}</span><strong>{winner.username}</strong><span className="winCount">{winner.wins} {winner.wins === 1 ? "ПОБЕДА" : winner.wins >= 2 && winner.wins <= 4 ? "ПОБЕДЫ" : "ПОБЕД"}</span></div>)}</div> : <div className="empty">Побед пока нет. Здесь появится рейтинг после первого розыгрыша!</div>}
     </section>
     <footer>© {new Date().getFullYear()} SHADOW FLAME <span>PLAY FAIR. WIN BIG.</span></footer>
   </main>;
