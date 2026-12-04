@@ -88,6 +88,14 @@ export async function POST(req: NextRequest) {
     }
     if (error) throw error;
 
+    // If the nickname is already registered in any giveaway, remove those entries too.
+    const { error: removeError } = await getSupabase()
+      .from("participants")
+      .delete()
+      .eq("nickname_key", nickname.toLowerCase());
+
+    if (removeError) throw removeError;
+
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Не удалось заблокировать ник" }, { status: 500 });
