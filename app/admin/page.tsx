@@ -165,6 +165,20 @@ export default function Admin() {
     setBusy(false);
   }
 
+  async function clearRanking() {
+    if (!confirm("Очистить весь рейтинг победителей? Все записи о победах будут удалены без возможности восстановления.")) return;
+    setBusy(true);
+    setMessage("");
+    const r = await fetch("/api/ranking", { method: "DELETE" });
+    const d = await r.json();
+    if (r.ok) {
+      setMessage("Рейтинг победителей очищен");
+    } else {
+      setMessage(d.error || "Не удалось очистить рейтинг");
+    }
+    setBusy(false);
+  }
+
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setLogged(false);
@@ -203,6 +217,12 @@ export default function Admin() {
         </button>
         {winner && <div className="winner"><span>ПОБЕДИТЕЛЬ</span><strong>{winner}</strong></div>}
         {message && <p className="message">{message}</p>}
+        <h2>РЕЙТИНГ ПОБЕДИТЕЛЕЙ</h2>
+        <p>Очистка удалит все сохранённые записи о победах и обнулит рейтинг на главной странице.</p>
+        <button type="button" className="secondary" disabled={busy} onClick={clearRanking}>
+          {busy ? "Очищаем..." : "Очистить рейтинг"}
+        </button>
+
         <h2>УЧАСТНИКИ</h2>
         {participants.map((p, i) => (
           <div className="participant" key={p.id}>
