@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
+import { isAdmin } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -29,5 +30,21 @@ export async function GET() {
     return NextResponse.json({ ranking });
   } catch {
     return NextResponse.json({ error: "Не удалось загрузить рейтинг" }, { status: 500 });
+  }
+}
+
+export async function DELETE(_req: NextRequest) {
+  if (!isAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  try {
+    const { error } = await getSupabase()
+      .from("draws")
+      .delete()
+      .not("id", "is", null);
+
+    if (error) throw error;
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: "Не удалось очистить рейтинг" }, { status: 500 });
   }
 }
