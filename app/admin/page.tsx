@@ -15,6 +15,8 @@ export default function Admin() {
   const [winner, setWinner] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [backgroundFile, setBackgroundFile] = useState<File | null>(null);
+  const [backgroundUrl, setBackgroundUrl] = useState("");
 
   async function load() {
     const r = await fetch("/api/admin/participants", { cache: "no-store" });
@@ -23,6 +25,8 @@ export default function Admin() {
       setParticipants(d.participants || []);
       setBlockedUsers(d.blockedUsers || []);
       setLogged(true);
+      const bg = await fetch("/api/background", { cache: "no-store" }).then(response => response.json());
+      setBackgroundUrl(bg.backgroundUrl || "");
     } else {
       setLogged(false);
     }
@@ -125,6 +129,42 @@ export default function Admin() {
     setBusy(false);
   }
 
+  async function saveBackground(e: React.FormEvent) {
+    e.preventDefault();
+    if (!backgroundFile) {
+      setMessage("Сначала выбери изображение");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    const form = new FormData();
+    form.append("file", backgroundFile);
+    const r = await fetch("/api/background", { method: "POST", body: form });
+    const d = await r.json();
+    if (r.ok) {
+      setBackgroundUrl(d.backgroundUrl);
+      setBackgroundFile(null);
+      setMessage("Фон сайта успешно изменён");
+    } else {
+      setMessage(d.error || "Не удалось изменить фон");
+    }
+    setBusy(false);
+  }
+
+  async function resetBackground() {
+    if (!confirm("Вернуть стандартный фон сайта?")) return;
+    setBusy(true);
+    const r = await fetch("/api/background", { method: "DELETE" });
+    const d = await r.json();
+    if (r.ok) {
+      setBackgroundUrl("");
+      setMessage("Стандартный фон восстановлен");
+    } else {
+      setMessage(d.error || "Не удалось сбросить фон");
+    }
+    setBusy(false);
+  }
+
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setLogged(false);
@@ -173,6 +213,28 @@ export default function Admin() {
             </button>
           </div>
         ))}
+
+        <h2>ФОН САЙТА</h2>
+        <form onSubmit={saveBackground}>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={e => setBackgroundFile(e.target.files?.[0] || null)}
+          />
+          <p>JPG, PNG или WEBP. Максимальный размер — 10 МБ.</p>
+          <button type="submit" disabled={busy || !backgroundFile}>
+            {busy ? "Загружаем..." : "Загрузить и установить фон"}
+          </button>
+        </form>
+        {backgroundUrl && (
+          <div>
+            <p>Текущий фон установлен</p>
+            <img src={backgroundUrl} alt="Текущий фон сайта" style={{ width: "100%", maxHeight: 180, objectFit: "cover", borderRadius: 8 }} />
+          </div>
+        )}
+        <button type="button" className="secondary" disabled={busy || !backgroundUrl} onClick={resetBackground}>
+          Вернуть стандартный фон
+        </button>
 
         <h2>ЧЁРНЫЙ СПИСОК</h2>
         <form onSubmit={blockUser}>
